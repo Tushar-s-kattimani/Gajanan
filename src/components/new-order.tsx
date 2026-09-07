@@ -210,10 +210,15 @@ export function NewOrder({ products: initialProducts = [], loading, searchQuery 
                           <div className="flex-1 min-w-0">
                             <span className="inline-block bg-[#2874f0] text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-sm uppercase mb-2">Promoted</span>
                             <h3 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1 truncate">{adProduct.name}</h3>
-                            <div className="mb-3">
+                            <div className="mb-3 flex flex-wrap gap-2">
                               <span className="inline-block border border-blue-300 bg-white px-3 py-1 rounded-sm text-sm font-bold text-blue-700 shadow-sm">
                                 {adProduct.size}
                               </span>
+                              {adProduct.piecesPerBox ? (
+                                <span className="inline-block border border-blue-300 bg-white px-3 py-1 rounded-sm text-sm font-bold text-blue-700 shadow-sm">
+                                  {adProduct.piecesPerBox} pcs/box
+                                </span>
+                              ) : null}
                             </div>
                             <div className="flex flex-col gap-1 mb-4">
                               <div className="flex flex-wrap items-center gap-2">
@@ -338,10 +343,15 @@ export function NewOrder({ products: initialProducts = [], loading, searchQuery 
                       </div>
                       <div className="p-3 sm:p-4 flex flex-col flex-grow bg-white border-t border-gray-50 sm:border-none">
                           <h3 className="font-medium text-sm sm:text-base text-gray-800 line-clamp-2 hover:text-[#2874f0] cursor-pointer leading-tight">{product.name}</h3>
-                          <div className="mt-1.5">
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
                             <span className="inline-block border border-gray-300 bg-gray-50/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-sm text-[10px] sm:text-xs font-semibold text-gray-700 shadow-sm hover:border-[#2874f0] hover:text-[#2874f0] transition-colors cursor-pointer">
                               {product.size}
                             </span>
+                            {product.piecesPerBox ? (
+                              <span className="inline-block border border-gray-300 bg-gray-50/80 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-sm text-[10px] sm:text-xs font-semibold text-gray-700 shadow-sm hover:border-[#2874f0] hover:text-[#2874f0] transition-colors cursor-pointer">
+                                {product.piecesPerBox} pcs/box
+                              </span>
+                            ) : null}
                           </div>
                           {displayRate != null && (
                             <div className="mt-2 flex items-center flex-wrap gap-1.5">

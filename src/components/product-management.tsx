@@ -68,6 +68,7 @@ const productSchema = z.object({
   category: z.string().optional(),
   offerRate: z.coerce.number().optional(),
   offerDuration: z.coerce.number().optional(),
+  piecesPerBox: z.coerce.number().optional(),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -261,9 +262,9 @@ export function ProductManagement() {
   const handleOpenDialog = (product: any | null = null) => {
     setEditingProduct(product);
     if (product) {
-      reset({ name: product.name, size: product.size, stock: product.stock > 0 ? 999999 : 0, rate: product.rate, mrp: product.mrp || 0, position: product.position, imageUrl: product.imageUrl, category: product.category || '', offerRate: product.offerRate || 0, offerDuration: product.offerDuration || 0 });
+      reset({ name: product.name, size: product.size, stock: product.stock > 0 ? 999999 : 0, rate: product.rate, mrp: product.mrp || 0, position: product.position, imageUrl: product.imageUrl, category: product.category || '', offerRate: product.offerRate || 0, offerDuration: product.offerDuration || 0, piecesPerBox: product.piecesPerBox || 0 });
     } else {
-      reset({ name: '', size: '', stock: 999999, rate: 0, mrp: 0, position: products.length, imageUrl: '', category: '', offerRate: 0, offerDuration: 0 });
+      reset({ name: '', size: '', stock: 999999, rate: 0, mrp: 0, position: products.length, imageUrl: '', category: '', offerRate: 0, offerDuration: 0, piecesPerBox: 0 });
     }
     setOpen(true);
   };
@@ -566,10 +567,16 @@ export function ProductManagement() {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <Label htmlFor="size">Size</Label>
-                  <Input id="size" {...register('size')} />
-                  {errors.size && <p className="text-sm text-red-500 mt-1">{errors.size.message}</p>}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="size">Size</Label>
+                    <Input id="size" {...register('size')} />
+                    {errors.size && <p className="text-sm text-red-500 mt-1">{errors.size.message}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="piecesPerBox">Pieces Per Box</Label>
+                    <Input id="piecesPerBox" type="number" {...register('piecesPerBox')} />
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
