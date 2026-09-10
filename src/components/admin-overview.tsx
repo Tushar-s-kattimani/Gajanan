@@ -4,12 +4,13 @@ import { Bar, Line } from 'react-chartjs-2';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { IndianRupee, Package, Users, Loader2, Clock, CheckCircle, Truck, ShoppingCart, Calendar, Sun, AlertCircle, PackageX } from 'lucide-react';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement, Title, Tooltip, Legend, PointElement } from 'chart.js';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { PendingOrders } from './pending-orders';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, Title, Tooltip, Legend, PointElement);
 
 export function AdminOverview({ orders = [], products = [], users = [], loading }: { orders: any[], products: any[], users: any[], loading: boolean }) {
+  const [salesTrendFilter, setSalesTrendFilter] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
 
   const { chartData, totalItemsSold, dailyItemsSold, monthlyItemsSold } = useMemo(() => {
     const dailySales: { [key: string]: number } = {};
@@ -40,8 +41,21 @@ export function AdminOverview({ orders = [], products = [], users = [], loading 
         monthlyItemsSold += itemsInOrder;
       }
 
-      const day = orderDate.toLocaleDateString('en-CA');
-      dailySales[day] = (dailySales[day] || 0) + itemsInOrder;
+      let key = '';
+      if (salesTrendFilter === 'monthly') {
+         key = `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}`;
+      } else if (salesTrendFilter === 'yearly') {
+         key = `${orderDate.getFullYear()}`;
+      } else if (salesTrendFilter === 'weekly') {
+         const firstDayOfYear = new Date(orderDate.getFullYear(), 0, 1);
+         const pastDaysOfYear = (orderDate.getTime() - firstDayOfYear.getTime()) / 86400000;
+         const weekNum = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+         key = `${orderDate.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
+      } else {
+         key = orderDate.toLocaleDateString('en-CA');
+      }
+      
+      dailySales[key] = (dailySales[key] || 0) + itemsInOrder;
 
       if (order.items && Array.isArray(order.items)) {
         order.items.forEach((item: any) => {
@@ -50,7 +64,19 @@ export function AdminOverview({ orders = [], products = [], users = [], loading 
       }
     });
 
-    const salesLabels = Object.keys(dailySales).sort((a,b) => new Date(a).getTime() - new Date(b).getTime());
+    const salesLabels = Object.keys(dailySales).sort();
+    
+    const displayLabels = salesLabels.map(label => {
+        if (salesTrendFilter === 'monthly') {
+           const [y, m] = label.split('-');
+           const date = new Date(parseInt(y), parseInt(m) - 1, 1);
+           return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+        }
+        if (salesTrendFilter === 'yearly') return label;
+        if (salesTrendFilter === 'weekly') return label;
+        return new Date(label + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    });
+
     const salesValues = salesLabels.map(label => dailySales[label]);
 
     const sortedProducts = Object.entries(productSales).sort(([, a], [, b]) => b - a).slice(0, 5);
@@ -60,9 +86,9 @@ export function AdminOverview({ orders = [], products = [], users = [], loading 
     return {
       chartData: {
         salesData: {
-          labels: salesLabels.map(d => new Date(d+'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })),
+          labels: displayLabels,
           datasets: [{
-            label: 'Daily Items Sold (Delivered)',
+            label: `Items Sold (${salesTrendFilter.charAt(0).toUpperCase() + salesTrendFilter.slice(1)})`,
             data: salesValues,
             backgroundColor: 'rgba(59, 130, 246, 0.5)',
             borderColor: 'rgba(59, 130, 246, 1)',
@@ -85,7 +111,7 @@ export function AdminOverview({ orders = [], products = [], users = [], loading 
       dailyItemsSold,
       monthlyItemsSold
     };
-  }, [orders]);
+  }, [orders, salesTrendFilter]);
 
 
   if (loading) {
@@ -273,8 +299,18 @@ export function AdminOverview({ orders = [], products = [], users = [], loading 
 
        <div className="grid grid-cols-1 gap-8">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle>Sales Trend</CardTitle>
+            <select
+              value={salesTrendFilter}
+              onChange={(e) => setSalesTrendFilter(e.target.value as any)}
+              className="text-sm border border-gray-300 rounded-md p-1.5 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
           </CardHeader>
           <CardContent>
             <div className="h-72 sm:h-96">
