@@ -852,50 +852,53 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
         )}
       </CardContent>
       <Dialog open={smsDialogOpen} onOpenChange={setSmsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md rounded-xl p-4 sm:p-6">
+          <DialogHeader className="text-left pr-6">
             <DialogTitle>{smsType === 'holiday' ? 'Select Holiday Date' : 'Select Delivery Date'}</DialogTitle>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-3">
             <Input 
                type="date" 
                value={smsSelectedDate} 
                onChange={(e) => setSmsSelectedDate(e.target.value)} 
-               className="w-full"
+               className="w-full h-11 text-base sm:text-sm"
             />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSmsDialogOpen(false)}>Cancel</Button>
-            <Button onClick={confirmSendSMS} disabled={!smsSelectedDate}>Send SMS</Button>
+          <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end">
+            <Button variant="outline" className="h-10 sm:h-9" onClick={() => setSmsDialogOpen(false)}>Cancel</Button>
+            <Button className="h-10 sm:h-9" onClick={confirmSendSMS} disabled={!smsSelectedDate}>Send SMS</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={orderShareDialogOpen} onOpenChange={setOrderShareDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg max-h-[90dvh] flex flex-col gap-3 rounded-xl p-4 sm:p-6">
+          <DialogHeader className="text-left pr-6 shrink-0">
+            <DialogTitle className="text-base sm:text-lg">
               Send Order Details ({orderShareChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'})
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-3 py-1 pr-0.5">
             <div className="space-y-1.5">
-              <Label htmlFor="order-recipient-phone">Send To (Phone Number - Optional)</Label>
+              <Label htmlFor="order-recipient-phone" className="text-sm">
+                Send To (Phone Number - Optional)
+              </Label>
               <div className="flex items-center gap-2">
                 <Input
                   id="order-recipient-phone"
                   type="tel"
+                  inputMode="tel"
                   value={orderRecipientPhone}
                   onChange={(e) => setOrderRecipientPhone(e.target.value)}
-                  placeholder="Enter phone number or leave blank to pick contact"
-                  className="w-full"
+                  placeholder="Phone number or leave blank to pick contact"
+                  className="w-full h-11 sm:h-10 text-base sm:text-sm"
                 />
                 {orderRecipientPhone && (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
-                    className="h-9 w-9 shrink-0"
+                    className="h-11 w-11 sm:h-10 sm:w-10 shrink-0"
                     onClick={() => setOrderRecipientPhone('')}
                     title="Clear phone number"
                   >
@@ -903,47 +906,65 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
-                Leave blank to select any contact/group directly in WhatsApp or SMS, or enter a number to send directly.
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Leave blank to pick any contact or group in WhatsApp/SMS, or enter a number to send directly.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="order-share-text">Order Message (Shop Name, Items, ML & Quantity)</Label>
+              <Label htmlFor="order-share-text" className="text-sm">
+                Order Message (Shop Name, Items, ML & Quantity)
+              </Label>
               <textarea
                 id="order-share-text"
-                rows={10}
+                rows={7}
                 value={orderShareText}
                 onChange={(e) => setOrderShareText(e.target.value)}
-                className="flex min-h-[180px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono"
+                className="flex min-h-[150px] sm:min-h-[190px] w-full rounded-md border border-input bg-background px-3 py-2.5 text-base sm:text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono leading-relaxed"
               />
             </div>
           </div>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button type="button" variant="outline" onClick={() => setOrderShareDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="outline" onClick={handleCopyOrderText} disabled={!orderShareText.trim()}>
-              <Copy className="mr-2 h-4 w-4" />
-              Copy
-            </Button>
-            <Button
-              type="button"
-              variant={orderShareChannel === 'sms' ? 'default' : 'outline'}
-              onClick={() => handleConfirmSendOrder('sms')}
-              disabled={!orderShareText.trim()}
-            >
-              <MessageSquare className="mr-2 h-4 w-4" />
-              Send SMS
-            </Button>
-            <Button
-              type="button"
-              className="bg-green-600 hover:bg-green-700 text-white"
-              onClick={() => handleConfirmSendOrder('whatsapp')}
-              disabled={!orderShareText.trim()}
-            >
-              <Smartphone className="mr-2 h-4 w-4" />
-              Send WhatsApp
-            </Button>
+          <DialogFooter className="shrink-0 pt-2 border-t flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:space-x-0">
+            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:order-2">
+              <Button
+                type="button"
+                className="h-11 sm:h-9 w-full sm:w-auto"
+                variant={orderShareChannel === 'sms' ? 'default' : 'outline'}
+                onClick={() => handleConfirmSendOrder('sms')}
+                disabled={!orderShareText.trim()}
+              >
+                <MessageSquare className="mr-1.5 h-4 w-4" />
+                Send SMS
+              </Button>
+              <Button
+                type="button"
+                className="h-11 sm:h-9 w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white"
+                onClick={() => handleConfirmSendOrder('whatsapp')}
+                disabled={!orderShareText.trim()}
+              >
+                <Smartphone className="mr-1.5 h-4 w-4" />
+                WhatsApp
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:order-1 sm:mr-auto">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 sm:h-9 w-full sm:w-auto"
+                onClick={() => setOrderShareDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 sm:h-9 w-full sm:w-auto"
+                onClick={handleCopyOrderText}
+                disabled={!orderShareText.trim()}
+              >
+                <Copy className="mr-1.5 h-4 w-4" />
+                Copy
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
