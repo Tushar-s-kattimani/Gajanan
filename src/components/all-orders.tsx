@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { doc, updateDoc, writeBatch, deleteDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, User, Download, Calendar, Clock, Info, Filter, Phone, CreditCard, Trash2, MessageSquare } from 'lucide-react';
+import { Loader2, User, Download, Calendar, Clock, Info, Filter, Phone, CreditCard, Trash2, MessageSquare, Smartphone, Send, Copy, X } from 'lucide-react';
 import { useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import jsPDF from 'jspdf';
@@ -37,6 +38,20 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
   const [smsPhone, setSmsPhone] = useState('');
   const [smsSelectedDate, setSmsSelectedDate] = useState<string>('');
   const [smsType, setSmsType] = useState<'delivery' | 'holiday' | null>(null);
+
+  const [orderShareDialogOpen, setOrderShareDialogOpen] = useState(false);
+  const [orderShareChannel, setOrderShareChannel] = useState<'sms' | 'whatsapp'>('whatsapp');
+  const [orderRecipientPhone, setOrderRecipientPhone] = useState('');
+  const [orderShareText, setOrderShareText] = useState('');
+
+  useEffect(() => {
+    try {
+      const savedPhone = window.localStorage.getItem('pepsi_order_recipient_phone');
+      if (savedPhone) setOrderRecipientPhone(savedPhone);
+    } catch {
+      // ignore storage access errors
+    }
+  }, []);
 
   const locations = useMemo(() => {
     const locSet = new Set<string>();
@@ -412,6 +427,102 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
     doc.save(`orders_report_${fileDate}.pdf`);
   };
 
+  const buildOrderShareMessage = (targetOrders: any[]) => {
+    const groupedByShop = new Map<string, {
+      shopName: string;
+      items: Map<string, { name: string; size: string; quantity: number }>;
+    }>();
+
+    targetOrders.forEach(order => {
+      const shopInfo = usersMap.get(order.shopId);
+      const shopName = shopInfo?.shopName || 'Unknown Shop';
+      const shopKey = order.shopId || shopName;
+
+      if (!groupedByShop.has(shopKey)) {
+        groupedByShop.set(shopKey, {
+          shopName,
+          items: new Map(),
+        });
+      }
+
+      const shopGroup = groupedByShop.get(shopKey)!;
+      (order.items || []).forEach((item: any) => {
+        const name = item.name || 'Item';
+        const size = item.size || '';
+        const itemKey = `${name}__${size}`;
+        const existing = shopGroup.items.get(itemKey);
+        if (existing) {
+          existing.quantity += Number(item.quantity) || 0;
+        } else {
+          shopGroup.items.set(itemKey, {
+            name,
+            size,
+            quantity: Number(item.quantity) || 0,
+          });
+        }
+      });
+    });
+
+    return Array.from(groupedByShop.values())
+      .map(group => {
+        const itemLines = Array.from(group.items.values()).map((item, idx) => {
+          const sizePart = item.size ? ` (${item.size})` : '';
+          return `${idx + 1}. ${item.name}${sizePart} - Qty: ${item.quantity}`;
+        });
+        return `*${group.shopName}*\n${itemLines.join('\n')}`;
+      })
+      .join('\n\n');
+  };
+
+  const handleOpenOrderShare = (targetOrders: any[], channel: 'sms' | 'whatsapp') => {
+    if (!targetOrders || targetOrders.length === 0) {
+      toast({ title: 'No Orders', description: 'There are no orders to send.' });
+      return;
+    }
+    const text = buildOrderShareMessage(targetOrders);
+    setOrderShareText(text);
+    setOrderShareChannel(channel);
+    setOrderShareDialogOpen(true);
+  };
+
+  const handleConfirmSendOrder = (channel: 'sms' | 'whatsapp') => {
+    const message = orderShareText.trim();
+    if (!message) return;
+
+    try {
+      if (orderRecipientPhone.trim()) {
+        window.localStorage.setItem('pepsi_order_recipient_phone', orderRecipientPhone.trim());
+      } else {
+        window.localStorage.removeItem('pepsi_order_recipient_phone');
+      }
+    } catch {
+      // ignore storage access errors
+    }
+
+    if (channel === 'whatsapp') {
+      const digits = orderRecipientPhone.replace(/\D/g, '');
+      const baseUrl = digits
+        ? `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}`
+        : 'https://wa.me/';
+      window.open(`${baseUrl}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    } else {
+      const cleanPhone = orderRecipientPhone.replace(/[^\d+,]/g, '');
+      window.open(`sms:${cleanPhone}?body=${encodeURIComponent(message)}`, '_blank');
+    }
+
+    setOrderShareDialogOpen(false);
+  };
+
+  const handleCopyOrderText = async () => {
+    if (!orderShareText.trim()) return;
+    try {
+      await navigator.clipboard.writeText(orderShareText);
+      toast({ title: 'Copied', description: 'Order details copied to clipboard.' });
+    } catch {
+      toast({ variant: 'destructive', title: 'Copy Failed', description: 'Could not copy to clipboard.' });
+    }
+  };
+
 
   return (
     <Card className='print-only-card'>
@@ -455,6 +566,24 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
               <Button onClick={handleDownloadPdf} variant="outline" size="sm" disabled={filteredOrdersList.length === 0}>
                   <Download className="mr-2 h-4 w-4" />
                   PDF
+              </Button>
+              <Button
+                  onClick={() => handleOpenOrderShare(filteredOrdersList, 'sms')}
+                  variant="outline"
+                  size="sm"
+                  disabled={filteredOrdersList.length === 0}
+              >
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  SMS
+              </Button>
+              <Button
+                  onClick={() => handleOpenOrderShare(filteredOrdersList, 'whatsapp')}
+                  size="sm"
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                  disabled={filteredOrdersList.length === 0}
+              >
+                  <Smartphone className="mr-2 h-4 w-4" />
+                  WhatsApp
               </Button>
           </div>
         </div>
@@ -581,35 +710,57 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
                                   </div>
                               </div>
                           </AccordionTrigger>
-                           {shopInfo.phoneNumber && (
-                                <div className="ml-2 flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                                    <a href={`tel:${shopInfo.phoneNumber}`}>
-                                        <Button variant="outline" size="icon" className="h-8 w-8">
-                                            <Phone className="h-4 w-4" />
-                                            <span className="sr-only">Call {shopInfo.shopName}</span>
-                                        </Button>
-                                    </a>
-                                    <div className="relative h-8 w-8" title="Send SMS">
-                                        <Button variant="outline" size="icon" className="h-8 w-8 absolute inset-0 pointer-events-none">
-                                            <MessageSquare className="h-4 w-4" />
-                                        </Button>
-                                        <select
-                                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                            value=""
-                                            onChange={(e) => {
-                                                if (e.target.value) {
-                                                    handleSendSMS(shopInfo.phoneNumber, e.target.value, date);
-                                                    e.target.value = '';
-                                                }
-                                            }}
-                                        >
-                                            <option value="" disabled>Send SMS...</option>
-                                            <option value="delivery">Delivery Update</option>
-                                            <option value="holiday">Holiday Update</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            )}
+                            <div className="ml-2 flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                                {shopInfo.phoneNumber && (
+                                    <>
+                                        <a href={`tel:${shopInfo.phoneNumber}`}>
+                                            <Button variant="outline" size="icon" className="h-8 w-8">
+                                                <Phone className="h-4 w-4" />
+                                                <span className="sr-only">Call {shopInfo.shopName}</span>
+                                            </Button>
+                                        </a>
+                                        <div className="relative h-8 w-8" title="Send Delivery/Holiday SMS">
+                                            <Button variant="outline" size="icon" className="h-8 w-8 absolute inset-0 pointer-events-none">
+                                                <MessageSquare className="h-4 w-4" />
+                                            </Button>
+                                            <select
+                                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                                value=""
+                                                onChange={(e) => {
+                                                    if (e.target.value) {
+                                                        handleSendSMS(shopInfo.phoneNumber, e.target.value, date);
+                                                        e.target.value = '';
+                                                    }
+                                                }}
+                                            >
+                                                <option value="" disabled>Send SMS...</option>
+                                                <option value="delivery">Delivery Update</option>
+                                                <option value="holiday">Holiday Update</option>
+                                            </select>
+                                        </div>
+                                    </>
+                                )}
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    title={`Send ${shopInfo.shopName} order via SMS`}
+                                    onClick={() => handleOpenOrderShare(orders, 'sms')}
+                                >
+                                    <Send className="h-4 w-4" />
+                                    <span className="sr-only">Send order via SMS</span>
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8 text-green-600 border-green-600 hover:bg-green-50"
+                                    title={`Send ${shopInfo.shopName} order via WhatsApp`}
+                                    onClick={() => handleOpenOrderShare(orders, 'whatsapp')}
+                                >
+                                    <Smartphone className="h-4 w-4" />
+                                    <span className="sr-only">Send order via WhatsApp</span>
+                                </Button>
+                            </div>
                         </div>
                         <AccordionContent className="pb-2 px-4 bg-gray-50/50">
                             {orders.map((order: any) => {
@@ -711,6 +862,83 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
           <DialogFooter>
             <Button variant="outline" onClick={() => setSmsDialogOpen(false)}>Cancel</Button>
             <Button onClick={confirmSendSMS} disabled={!smsSelectedDate}>Send SMS</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={orderShareDialogOpen} onOpenChange={setOrderShareDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Send Order Details ({orderShareChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'})
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="order-recipient-phone">Send To (Phone Number - Optional)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="order-recipient-phone"
+                  type="tel"
+                  value={orderRecipientPhone}
+                  onChange={(e) => setOrderRecipientPhone(e.target.value)}
+                  placeholder="Enter phone number or leave blank to pick contact"
+                  className="w-full"
+                />
+                {orderRecipientPhone && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={() => setOrderRecipientPhone('')}
+                    title="Clear phone number"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Leave blank to select any contact/group directly in WhatsApp or SMS, or enter a number to send directly.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="order-share-text">Order Message (Shop Name, Items, ML & Quantity)</Label>
+              <textarea
+                id="order-share-text"
+                rows={10}
+                value={orderShareText}
+                onChange={(e) => setOrderShareText(e.target.value)}
+                className="flex min-h-[180px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 font-mono"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+            <Button type="button" variant="outline" onClick={() => setOrderShareDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="outline" onClick={handleCopyOrderText} disabled={!orderShareText.trim()}>
+              <Copy className="mr-2 h-4 w-4" />
+              Copy
+            </Button>
+            <Button
+              type="button"
+              variant={orderShareChannel === 'sms' ? 'default' : 'outline'}
+              onClick={() => handleConfirmSendOrder('sms')}
+              disabled={!orderShareText.trim()}
+            >
+              <MessageSquare className="mr-2 h-4 w-4" />
+              Send SMS
+            </Button>
+            <Button
+              type="button"
+              className="bg-green-600 hover:bg-green-700 text-white"
+              onClick={() => handleConfirmSendOrder('whatsapp')}
+              disabled={!orderShareText.trim()}
+            >
+              <Smartphone className="mr-2 h-4 w-4" />
+              Send WhatsApp
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

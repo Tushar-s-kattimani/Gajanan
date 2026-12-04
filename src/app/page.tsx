@@ -131,7 +131,7 @@ export default function Home() {
       <div className="flex h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-blue-700 to-blue-900 text-white animate-in fade-in duration-500 z-50 fixed inset-0">
         <div className="text-center space-y-6 px-4 w-full max-w-lg animate-in slide-in-from-bottom-8 duration-700">
           <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight drop-shadow-lg">
-            Hi, {user.displayName || user.email?.split('@')[0] || 'Welcome'}! <span className="animate-wave">👋</span>
+            Hi, {shopUser?.profileName || shopUser?.shopName || user.displayName || user.email?.split('@')[0] || 'Welcome'}! <span className="animate-wave">👋</span>
           </h1>
           <p className="text-xl font-medium opacity-90 pb-4">
             Getting your dashboard ready...
