@@ -465,13 +465,18 @@ export function AllOrders({ orders: initialOrders = [], users = [], loading }: {
 
     return Array.from(groupedByShop.values())
       .map(group => {
+        const underline = '-'.repeat(Math.min(Math.max(group.shopName.length + 2, 12), 30));
         const itemLines = Array.from(group.items.values()).map((item, idx) => {
-          const sizePart = item.size ? ` (${item.size})` : '';
-          return `${idx + 1}. ${item.name}${sizePart} - Qty: ${item.quantity}`;
+          const parts = [
+            `${idx + 1}. ${item.name}`,
+            ...(item.size ? [item.size] : []),
+            `Qty: ${item.quantity}`,
+          ];
+          return parts.join('    ');
         });
-        return `*${group.shopName}*\n${itemLines.join('\n')}`;
+        return `*${group.shopName}*\n${underline}\n\n${itemLines.join('\n\n')}`;
       })
-      .join('\n\n');
+      .join('\n\n\n');
   };
 
   const handleOpenOrderShare = (targetOrders: any[], channel: 'sms' | 'whatsapp') => {
