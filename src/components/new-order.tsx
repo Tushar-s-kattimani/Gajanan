@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { getCleanImageUrl } from '@/lib/utils';
 import { placeShopOrder } from '@/lib/place-order';
 import { PlaceOrderAction } from '@/components/place-order-action';
+import { HeartEyesEmoji } from '@/components/heart-eyes-emoji';
 
 const calculateDiscount = (mrp: number, rate: number) => {
   if (!mrp || mrp <= rate) return 0;
@@ -278,8 +279,8 @@ export function NewOrder({
 
   return (
     <div className="space-y-6">
-      {/* Animated Storefront Hero */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#05183b] via-[#0b398d] to-[#1e56d9] animate-gradient-shift text-white p-5 sm:p-7 shadow-xl shadow-blue-900/15 border border-white/10 animate-card-enter">
+      {/* Compact Animated Welcome Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#05183b] via-[#0b398d] to-[#1e56d9] animate-gradient-shift text-white px-4 py-3.5 sm:px-6 sm:py-4 shadow-lg shadow-blue-900/15 border border-white/10 animate-card-enter">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {HERO_BUBBLES.map((b, i) => (
             <span
@@ -289,35 +290,21 @@ export function NewOrder({
             />
           ))}
         </div>
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute right-24 -bottom-16 h-48 w-48 rounded-full bg-rose-500/20 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-200 border border-white/15 backdrop-blur-sm">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              PepsiCo Authorized Wholesale Storefront
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Stock Up Faster, {storeGreetingName}
-            </h2>
-            <p className="text-sm sm:text-base text-blue-100/90 max-w-xl">
-              Fresh inventory, exclusive wholesale case rates, and zero-fee Cash on Delivery straight to your shop.
-            </p>
-          </div>
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
+            <span>Hi, {storeGreetingName}</span>
+            <HeartEyesEmoji className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+          </h2>
 
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-center transition-transform hover:scale-105">
-              <p className="text-lg sm:text-2xl font-black text-white">{products.length}</p>
-              <p className="text-[10px] sm:text-xs font-medium text-sky-200">Products</p>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 text-center flex items-center gap-1.5">
+              <span className="text-sm sm:text-base font-black text-white">{products.length}</span>
+              <span className="text-[11px] sm:text-xs font-medium text-sky-200">Products</span>
             </div>
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-center transition-transform hover:scale-105">
-              <p className="text-lg sm:text-2xl font-black text-amber-300">{activeOfferCount}</p>
-              <p className="text-[10px] sm:text-xs font-medium text-sky-200">Flash Deals</p>
-            </div>
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-center transition-transform hover:scale-105">
-              <p className="text-lg sm:text-2xl font-black text-emerald-300">FREE</p>
-              <p className="text-[10px] sm:text-xs font-medium text-sky-200">Delivery</p>
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1.5 text-center flex items-center gap-1.5">
+              <span className="text-xs sm:text-sm font-black text-emerald-300">FREE</span>
+              <span className="text-[11px] sm:text-xs font-medium text-sky-200">Delivery</span>
             </div>
           </div>
         </div>

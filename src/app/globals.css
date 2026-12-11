@@ -469,6 +469,42 @@
   pointer-events: none;
 }
 
+@keyframes pepsi-heart-eyes-bob {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  35% {
+    transform: translateY(2.5px) scale(0.92);
+  }
+  70% {
+    transform: translateY(-2px) scale(1.1);
+  }
+}
+
+.animate-heart-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pepsi-heart-eyes-bob 1.4s ease-in-out infinite;
+}
+
+@keyframes pepsi-smile-pulse {
+  0%, 100% {
+    transform: translateY(0px) scaleX(1) scaleY(1);
+  }
+  35% {
+    transform: translateY(0.8px) scaleX(0.95) scaleY(0.9);
+  }
+  70% {
+    transform: translateY(-0.8px) scaleX(1.07) scaleY(1.1);
+  }
+}
+
+.animate-smile {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: pepsi-smile-pulse 1.4s ease-in-out infinite;
+}
+
 /* Hide horizontal scrollbar cleanly for category rails */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
